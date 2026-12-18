@@ -24,6 +24,8 @@ BUILT_IN_RESPONSES = {
 
 class KeywordFilter(BaseFilter):
     async def __call__(self, message: Message) -> bool:
+        if message.chat.id != settings.group_id:
+            return False
         text = (message.text or "").strip().casefold()
         return bool(text) and (text in BUILT_IN_RESPONSES or get_filter(text) is not None)
 
@@ -32,6 +34,7 @@ class KeywordFilter(BaseFilter):
 async def keyword_reply(message: Message) -> None:
     text = (message.text or "").strip().casefold()
     built_in = BUILT_IN_RESPONSES.get(text)
-    response = built_in() if built_in else get_filter(text)
+    custom = None if built_in else get_filter(text)
+    response = built_in() if built_in else escape(custom or "")
     if response:
         await message.reply(response, disable_web_page_preview=True)
