@@ -12,11 +12,17 @@ async def private_start(message: Message) -> None:
         "👋 Welcome to REP vs DEM!\n\n"
         "I can help you find the official project links and token contracts.\n\n"
         "Commands:\n"
-        "/help — show this help\n"
+        "/help — show this menu\n"
         "/rep — REP contract address\n"
         "/dem — DEM contract address\n"
         "/website — official website\n"
-        "/community — Telegram community"
+        "/community — Telegram community\n\n"
+        "Admin controls (authorized admins):\n"
+        "/alert settings — configure buy alerts\n"
+        "/group settings — configure moderation and verification\n"
+        "/filter keyword reply — save a custom group reply\n"
+        "/filter list — list saved replies\n"
+        "/competition — competition status (not active yet)"
     )
 
 
