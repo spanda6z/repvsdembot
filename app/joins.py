@@ -2,23 +2,33 @@ import asyncio
 import random
 
 from aiogram import Bot, F, Router
-from aiogram.types import CallbackQuery, ChatMemberUpdated, InlineKeyboardButton, InlineKeyboardMarkup, Message
+from aiogram.types import (
+    CallbackQuery,
+    ChatPermissions,
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+    Message,
+)
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 from app.config import settings
 
 router = Router()
-_pending: dict[tuple[int, int], int] = {}
+# key -> {"answer": expected integer, "math_passed": bool}
+_pending: dict[tuple[int, int], dict[str, int | bool]] = {}
 
 
-def verification_keyboard(answer: int) -> InlineKeyboardMarkup:
+def math_keyboard(answer: int) -> InlineKeyboardMarkup:
+    choices = {answer}
+    while len(choices) < 3:
+        choices.add(max(0, answer + random.choice([-3, -2, -1, 1, 2, 3])))
+    options = list(choices)
+    random.shuffle(options)
+
     builder = InlineKeyboardBuilder()
-    choices = list({answer, answer + random.randint(1, 3), max(0, answer - random.randint(1, 3))})
-    random.shuffle(choices)
-    for choice in choices:
+    for choice in options:
         builder.button(text=str(choice), callback_data=f"verify_math:{choice}")
-    builder.button(text="I agree to the group rules", callback_data="verify_rules")
-    builder.adjust(3, 1)
+    builder.adjust(3)
     return builder.as_markup()
 
 
@@ -33,22 +43,36 @@ async def on_new_members(message: Message, bot: Bot) -> None:
     for member in message.new_chat_members or []:
         if member.is_bot:
             continue
+
         a, b = random.randint(2, 9), random.randint(2, 9)
-        answer = a + b
         key = (message.chat.id, member.id)
-        _pending[key] = answer
+        _pending[key] = {"answer": a + b, "math_passed": False}
 
         try:
             await bot.restrict_chat_member(
                 chat_id=message.chat.id,
                 user_id=member.id,
-                permissions={"can_send_messages": False, "can_send_photos": False, "can_send_videos": False},
+                permissions=ChatPermissions(
+                    can_send_messages=False,
+                    can_send_audios=False,
+                    can_send_documents=False,
+                    can_send_photos=False,
+                    can_send_videos=False,
+                    can_send_video_notes=False,
+                    can_send_voice_notes=False,
+                    can_send_polls=False,
+                    can_send_other_messages=False,
+                    can_add_web_page_previews=False,
+                ),
             )
-            prompt = await message.answer(
-                f"Welcome, {member.mention_html()}! 👋\n\n"
-                f"Step 1 of 2: Solve {a} + {b}.\n"
-                "Step 2 of 2: After the correct answer, accept the group rules.",
-                reply_markup=verification_keyboard(answer),
+            prompt = await bot.send_message(
+                chat_id=message.chat.id,
+                text=(
+                    f"Welcome, {member.mention_html()}! 👋\n\n"
+                    f"Step 1 of 2: Solve {a} + {b}.\n"
+                    "After the correct answer, you will be asked to accept the group rules."
+                ),
+                reply_markup=math_keyboard(a + b),
             )
             asyncio.create_task(_expire_verification(bot, key, prompt.message_id))
         except Exception:
@@ -60,20 +84,24 @@ async def verify_math(callback: CallbackQuery) -> None:
     if not callback.message or not callback.from_user:
         return
     key = (callback.message.chat.id, callback.from_user.id)
-    expected = _pending.get(key)
-    if expected is None:
+    state = _pending.get(key)
+    if state is None:
         await callback.answer("This verification has expired.", show_alert=True)
         return
+
     try:
         selected = int((callback.data or "").split(":", 1)[1])
     except ValueError:
         await callback.answer("Invalid answer.", show_alert=True)
         return
-    if selected != expected:
+
+    if selected != state["answer"]:
         await callback.answer("Incorrect answer. Try again.", show_alert=True)
         return
+
+    state["math_passed"] = True
     await callback.message.edit_text(
-        "Step 1 complete. Now accept the group rules to finish verification.",
+        "Step 1 complete. Step 2 of 2: accept the group rules to finish verification.",
         reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
             InlineKeyboardButton(text="I agree to the group rules", callback_data="verify_rules")
         ]]),
@@ -86,31 +114,36 @@ async def verify_rules(callback: CallbackQuery, bot: Bot) -> None:
     if not callback.message or not callback.from_user:
         return
     key = (callback.message.chat.id, callback.from_user.id)
-    if key not in _pending:
+    state = _pending.get(key)
+    if state is None or not state["math_passed"]:
         await callback.answer("Complete the math check first.", show_alert=True)
         return
+
     try:
         await bot.restrict_chat_member(
             chat_id=key[0],
             user_id=key[1],
-            permissions={
-                "can_send_messages": True,
-                "can_send_audios": True,
-                "can_send_documents": True,
-                "can_send_photos": True,
-                "can_send_videos": True,
-                "can_send_video_notes": True,
-                "can_send_voice_notes": True,
-                "can_send_polls": True,
-                "can_send_other_messages": True,
-                "can_add_web_page_previews": True,
-            },
+            permissions=ChatPermissions(
+                can_send_messages=True,
+                can_send_audios=True,
+                can_send_documents=True,
+                can_send_photos=True,
+                can_send_videos=True,
+                can_send_video_notes=True,
+                can_send_voice_notes=True,
+                can_send_polls=True,
+                can_send_other_messages=True,
+                can_add_web_page_previews=True,
+            ),
         )
         _pending.pop(key, None)
         await callback.message.edit_text("✅ Verification complete. Welcome to REP vs DEM!")
         await callback.answer("You're verified!")
     except Exception:
-        await callback.answer("Verification could not be completed. Please contact an admin.", show_alert=True)
+        await callback.answer(
+            "Verification could not be completed. Please contact an admin.",
+            show_alert=True,
+        )
 
 
 async def _expire_verification(bot: Bot, key: tuple[int, int], message_id: int) -> None:
