@@ -48,6 +48,8 @@ async def moderate_messages(message: Message, bot: Bot) -> None:
         return
     if message.from_user.is_bot or is_admin(message.from_user.id):
         return
+    if get_setting("group_moderation", "1") != "1":
+        return
 
     now = time.monotonic()
     key = (message.chat.id, message.from_user.id)
