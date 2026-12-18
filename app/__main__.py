@@ -5,7 +5,7 @@ from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 
-from app.admin import router as admin_router
+from app.admin import router as admin_router\nfrom app.alchemy_listener import AlchemyBuyListener
 from app.config import settings
 from app.filters import router as filters_router
 from app.joins import router as joins_router
@@ -24,7 +24,7 @@ async def main() -> None:
         token=settings.bot_token,
         default=DefaultBotProperties(parse_mode=ParseMode.HTML),
     )
-    dp = Dispatcher()
+    dp = Dispatcher()\n    listener_task = None\n    if settings.alchemy_rpc_url:\n        listener_task = asyncio.create_task(AlchemyBuyListener(bot, settings.group_id).run())\n        logging.info("Alchemy REP/DEM buy listener enabled")\n    else:\n        logging.warning("ALCHEMY_RPC_URL is not set; live buy alerts are disabled.")
     dp.include_router(admin_router)
     dp.include_router(joins_router)
     dp.include_router(filters_router)
