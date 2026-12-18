@@ -34,9 +34,9 @@ def format_buy_alert(event: BuyEvent) -> str:
 
     color = "🔴" if symbol == "REP" else "🔵"
     return (
-        f"{color} <b>{symbol} BUY</b>\\n"
-        f"Amount: <code>{escape(event.token_amount)}</code>\\n"
-        f"Buyer: <code>{escape(event.buyer)}</code>\\n"
+        f"{color} <b>{symbol} BUY</b>\n"
+        f"Amount: <code>{escape(event.token_amount)}</code>\n"
+        f"Buyer: <code>{escape(event.buyer)}</code>\n"
         f'<a href="{escape(event.solscan_url, quote=True)}">View transaction</a>'
     )
 
