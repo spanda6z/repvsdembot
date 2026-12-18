@@ -11,6 +11,7 @@ from app.config import settings
 from app.filters import router as filters_router
 from app.joins import router as joins_router
 from app.moderation import router as moderation_router
+from app.private import router as private_router
 
 
 async def main() -> None:
@@ -36,6 +37,7 @@ async def main() -> None:
     dp.include_router(admin_router)
     dp.include_router(joins_router)
     dp.include_router(filters_router)
+    dp.include_router(private_router)
     dp.include_router(moderation_router)
 
     try:
