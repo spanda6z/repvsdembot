@@ -1,3 +1,4 @@
 aiogram>=3.13,<4
 pydantic-settings>=2.5,<3
-python-dotenv>=1.0,<2\naiohttp>=3.10,<4\n
+python-dotenv>=1.0,<2
+aiohttp>=3.10,<4
