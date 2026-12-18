@@ -13,7 +13,13 @@ from app.moderation import router as moderation_router
 
 
 async def main() -> None:
-    logging.basicConfig(level=logging.INFO)
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
+    )
+    if not settings.admin_ids:
+        raise RuntimeError("Set ADMIN_IDS to one or more Telegram numeric user IDs before starting.")
+
     bot = Bot(
         token=settings.bot_token,
         default=DefaultBotProperties(parse_mode=ParseMode.HTML),
@@ -23,8 +29,16 @@ async def main() -> None:
     dp.include_router(joins_router)
     dp.include_router(filters_router)
     dp.include_router(moderation_router)
+
     try:
-        await dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types())
+        await bot.delete_webhook(drop_pending_updates=False)
+        me = await bot.get_me()
+        logging.info("Starting REP vs DEM bot as @%s", me.username)
+        await dp.start_polling(
+            bot,
+            allowed_updates=["message", "callback_query"],
+            close_bot_session=False,
+        )
     finally:
         await bot.session.close()
 
