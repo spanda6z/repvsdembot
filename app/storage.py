@@ -9,6 +9,7 @@ DB_PATH = Path(settings.database_path)
 def _connect() -> sqlite3.Connection:
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(DB_PATH)
+    connection.execute("CREATE TABLE IF NOT EXISTS bot_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
     connection.execute(
         """CREATE TABLE IF NOT EXISTS keyword_filters (
             keyword TEXT PRIMARY KEY,
