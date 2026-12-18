@@ -98,3 +98,18 @@ def alchemy_mark_signature(signature: str) -> None:
         connection.execute(
             "INSERT OR IGNORE INTO alchemy_seen_signatures(signature) VALUES(?)", (signature,)
         )
+
+
+def set_setting(key: str, value: str) -> None:
+    with _connect() as connection:
+        connection.execute(
+            "INSERT INTO bot_settings(key, value) VALUES(?, ?) "
+            "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+            (key, str(value)),
+        )
+
+
+def get_setting(key: str, default: str) -> str:
+    with _connect() as connection:
+        row = connection.execute("SELECT value FROM bot_settings WHERE key = ?", (key,)).fetchone()
+        return row[0] if row else default
