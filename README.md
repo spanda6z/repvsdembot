@@ -4,7 +4,7 @@ Telegram community management bot for the REP vs DEM project.
 
 ## Version 1 scope
 
-- REP and DEM buy-alert message formatting, ready for connection to a Solana swap indexer.
+- REP and DEM buy alerts with the shared REP vs DEM banner attached to every alert.
 - Group moderation: anti-spam rate limiting, scam-phrase and untrusted-link filtering, warnings, temporary mutes, bans and unbans.
 - Two-step join verification: human-check challenge followed by explicit acceptance of group rules.
 - Built-in and admin-managed keyword replies.
@@ -30,13 +30,15 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-Set `BOT_TOKEN`, `GROUP_ID`, and `ADMIN_IDS` in `.env`, then start:
+Set BOT_TOKEN, GROUP_ID, and ADMIN_IDS in .env, then start with `python -m app`.
 
-```bash
-python -m app
-```
+Never commit .env or expose the bot token.
 
-Never commit `.env` or expose the bot token.
+## Required buy-alert banner asset
+
+Place the supplied banner image in the repository at `assets/buy-alert-banner.png`.
+
+The bot sends that image as a Telegram photo with each verified REP or DEM buy alert as its caption. The file must be committed to the repository so it is included in the Railway deployment. If the image is missing, the alert sender raises a clear file-not-found error rather than silently sending a text-only alert.
 
 ## Admin commands
 
@@ -62,13 +64,13 @@ The bot must be an administrator with the required permissions. Test verificatio
 
 ## Buy alerts: integration status
 
-The project includes a validated buy-alert message formatter, but live buy detection is not active until a Solana indexing provider and its credentials are selected and connected.
+The buy-alert publisher validates the REP/DEM event details and attaches `assets/buy-alert-banner.png` to every alert it sends. Live buy detection is not active until a Solana indexing provider and its credentials are selected and connected.
 
 The provider integration must decode successful swap transactions and verify that the swap acquired the configured REP or DEM mint. Raw SPL token transfers, failed transactions, sells, and liquidity operations must not be reported as buys. Do not manually fabricate buy events.
 
 ## Deployment notes
 
 - Set all environment variables in the host's secret/environment settings.
-- Mount persistent storage for `DATABASE_PATH` or use a managed database before running multiple replicas.
+- Mount persistent storage for DATABASE_PATH or use a managed database before running multiple replicas.
 - Run one polling instance per bot token.
 - Verify that the bot can delete messages and restrict members before enabling moderation in the production group.
