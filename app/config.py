@@ -3,7 +3,12 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        populate_by_name=True,
+    )
 
     bot_token: str = Field(alias="BOT_TOKEN")
     group_id: int = Field(alias="GROUP_ID")
@@ -15,10 +20,11 @@ class Settings(BaseSettings):
     rep_mint: str = Field(default="Px42FCTjGgJAYhhPVMHXJRGCsSxQz1FGfta3jZapump", alias="REP_MINT")
     dem_mint: str = Field(default="3Xev8Kqzs32LjETGMXBjRQUnJgChXvA5fzbvApSzpump", alias="DEM_MINT")
 
-    verification_timeout_seconds: int = Field(default=600, alias="VERIFICATION_TIMEOUT_SECONDS")
-    welcome_delete_seconds: int = Field(default=30, alias="WELCOME_DELETE_SECONDS")
-    max_messages_per_window: int = Field(default=6, alias="MAX_MESSAGES_PER_WINDOW")
-    spam_window_seconds: int = Field(default=10, alias="SPAM_WINDOW_SECONDS")
+    database_path: str = Field(default="data/repdem.sqlite3", alias="DATABASE_PATH")
+    verification_timeout_seconds: int = Field(default=600, ge=60, le=3600, alias="VERIFICATION_TIMEOUT_SECONDS")
+    max_messages_per_window: int = Field(default=8, ge=3, le=30, alias="MAX_MESSAGES_PER_WINDOW")
+    spam_window_seconds: int = Field(default=10, ge=3, le=60, alias="SPAM_WINDOW_SECONDS")
+    spam_mute_seconds: int = Field(default=60, ge=10, le=3600, alias="SPAM_MUTE_SECONDS")
 
     @property
     def admin_ids(self) -> set[int]:
