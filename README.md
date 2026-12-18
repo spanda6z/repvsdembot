@@ -7,7 +7,7 @@ Telegram community management bot for the REP vs DEM project.
 - REP and DEM buy alerts with the shared REP vs DEM banner attached to every alert.
 - Group moderation: anti-spam rate limiting, scam-phrase and untrusted-link filtering, warnings, temporary mutes, bans and unbans.
 - Two-step join verification: human-check challenge followed by explicit acceptance of group rules.
-- Built-in and admin-managed keyword replies.
+- Admin-created keyword replies, saved persistently in SQLite.
 - Automatic deletion of Telegram join and leave service messages.
 - Admin-only commands.
 
@@ -54,7 +54,7 @@ Use these in the configured group. Most commands act on the message you reply to
 - `/filter_remove keyword` — remove a saved keyword reply
 - `/filter_list` — list custom keyword replies
 
-Custom keyword filters are stored in SQLite and survive bot restarts. Replies trigger when a member sends the exact keyword as their message.
+Custom keyword filters are created by admins (not hardcoded) and stored in SQLite. Admins can manage them in a private DM; replies trigger in the configured group when a member sends the exact keyword as their message. Alert and group settings are also stored in SQLite.
 
 ## Join verification
 
