@@ -1,57 +1,74 @@
 # REP vs DEM Telegram Bot
 
-A modular Telegram community bot for the REP vs DEM project.
+Telegram community management bot for the REP vs DEM project.
 
 ## Version 1 scope
 
-- REP and DEM buy alerts (on-chain transaction decoding is an adapter integration; configure a supported Solana indexer before enabling live alerts).
-- Group moderation: anti-spam, scam-link filtering, warnings, mutes and bans.
-- Two-step join verification before members receive normal group permissions.
-- Keyword filters for official project information.
-- Automatic deletion of Telegram join/leave service messages.
-- Admin-only configuration and moderation commands.
+- REP and DEM buy-alert message formatting, ready for connection to a Solana swap indexer.
+- Group moderation: anti-spam rate limiting, scam-phrase and untrusted-link filtering, warnings, temporary mutes, bans and unbans.
+- Two-step join verification: human-check challenge followed by explicit acceptance of group rules.
+- Built-in and admin-managed keyword replies.
+- Automatic deletion of Telegram join and leave service messages.
+- Admin-only commands.
 
-The biggest-buy competition is intentionally deferred. No whale alerts, price alerts, or unrelated features are included.
+The biggest-buy competition is deferred. There are no whale alerts, price alerts, or unrelated monitoring features.
 
 ## Requirements
 
 - Python 3.11+
-- A Telegram bot token from BotFather
-- The bot added to the target group as an administrator with permission to delete messages, restrict members, and invite users/manage topics as needed.
-- A public HTTPS endpoint and a Solana indexing provider for production buy-alert delivery.
+- Telegram bot token from BotFather
+- Bot added to the target group as an administrator with permission to delete messages and restrict members
+- A persistent disk for SQLite if hosted on a platform with ephemeral filesystems
+- A Solana indexing provider for live buy-alert detection
 
-## Setup
+## Local setup
 
-1. Create a virtual environment and install dependencies:
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+```
 
-   ```bash
-   python -m venv .venv
-   source .venv/bin/activate
-   pip install -r requirements.txt
-   ```
+Set `BOT_TOKEN`, `GROUP_ID`, and `ADMIN_IDS` in `.env`, then start:
 
-2. Copy `.env.example` to `.env` and set the bot token, group ID, and admin user IDs.
-3. Configure the official website, Telegram invite, X URL, and token mint addresses.
-4. Run:
+```bash
+python -m app
+```
 
-   ```bash
-   python -m app
-   ```
+Never commit `.env` or expose the bot token.
 
-## Verification flow
+## Admin commands
 
-New members are restricted immediately. They must pass:
-1. A simple human-check challenge.
-2. An explicit rules-acceptance button.
+Use these in the configured group. Most commands act on the message you reply to.
 
-The bot then restores the configured member permissions. Ensure Telegram privacy/admin settings allow the bot to receive membership updates.
+- `/id` — show group and your Telegram user ID
+- `/warn` — issue a warning; the third warning triggers a 10-minute mute (warning counts reset when the bot restarts)
+- `/mute [minutes]` — mute a replied-to member
+- `/unmute` — restore normal group messaging permissions
+- `/ban` — ban a replied-to member
+- `/unban USER_ID` — unban a member
+- `/filter_add keyword | response` — save or replace a keyword reply
+- `/filter_remove keyword` — remove a saved keyword reply
+- `/filter_list` — list custom keyword replies
 
-## Buy alerts
+Custom keyword filters are stored in SQLite and survive bot restarts. Replies trigger when a member sends the exact keyword as their message.
 
-Buy alerts must be sourced from parsed Solana swap events, not raw token transfers. The decoder must distinguish swaps from transfers, failed transactions, liquidity operations, and sells. Configure the chosen indexer adapter before turning on live buy alerts. The bot must not label unverified token transfers as buys.
+## Join verification
 
-## Security
+New members are restricted, then must pass a simple math challenge and accept the group rules. Members who do not finish before the configured timeout are removed. Telegram join/leave service messages are deleted.
 
-- Never commit `.env`, bot tokens, RPC keys, or webhook secrets.
-- Keep the bot token and indexer credentials in the hosting provider's secret manager.
-- Restrict bot admin commands to the configured Telegram admin IDs.
+The bot must be an administrator with the required permissions. Test verification in a private test group before using it in the main community.
+
+## Buy alerts: integration status
+
+The project includes a validated buy-alert message formatter, but live buy detection is not active until a Solana indexing provider and its credentials are selected and connected.
+
+The provider integration must decode successful swap transactions and verify that the swap acquired the configured REP or DEM mint. Raw SPL token transfers, failed transactions, sells, and liquidity operations must not be reported as buys. Do not manually fabricate buy events.
+
+## Deployment notes
+
+- Set all environment variables in the host's secret/environment settings.
+- Mount persistent storage for `DATABASE_PATH` or use a managed database before running multiple replicas.
+- Run one polling instance per bot token.
+- Verify that the bot can delete messages and restrict members before enabling moderation in the production group.
