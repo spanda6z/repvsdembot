@@ -5,9 +5,11 @@ swap that acquired one of the configured REP/DEM mints. SPL transfers are not bu
 """
 from dataclasses import dataclass
 from html import escape
+from pathlib import Path
 from urllib.parse import urlparse
 
 from aiogram import Bot
+from aiogram.types import FSInputFile
 
 
 @dataclass(frozen=True)
@@ -34,17 +36,24 @@ def format_buy_alert(event: BuyEvent) -> str:
 
     color = "🔴" if symbol == "REP" else "🔵"
     return (
-        f"{color} <b>{symbol} BUY</b>\n"
-        f"Amount: <code>{escape(event.token_amount)}</code>\n"
-        f"Buyer: <code>{escape(event.buyer)}</code>\n"
+        f"{color} <b>{symbol} BUY</b>\\n"
+        f"Amount: <code>{escape(event.token_amount)}</code>\\n"
+        f"Buyer: <code>{escape(event.buyer)}</code>\\n"
         f'<a href="{escape(event.solscan_url, quote=True)}">View transaction</a>'
     )
 
 
 async def publish_buy_alert(bot: Bot, group_id: int, event: BuyEvent) -> None:
-    """Send a previously verified buy event to the configured Telegram group."""
-    await bot.send_message(
+    """Send every verified REP/DEM buy with the configured banner image."""
+    banner_path = Path(__file__).resolve().parent.parent / "assets" / "buy-alert-banner.png"
+    if not banner_path.is_file():
+        raise FileNotFoundError(
+            f"Buy-alert banner not found at {banner_path}. Add assets/buy-alert-banner.png to the deployment."
+        )
+
+    await bot.send_photo(
         chat_id=group_id,
-        text=format_buy_alert(event),
-        disable_web_page_preview=True,
+        photo=FSInputFile(banner_path),
+        caption=format_buy_alert(event),
+        parse_mode="HTML",
     )
