@@ -8,6 +8,7 @@ from aiogram import Bot, Router
 from aiogram.types import ChatPermissions, Message
 
 from app.config import settings
+from app.storage import get_setting
 
 router = Router()
 _recent: dict[tuple[int, int], deque[float]] = defaultdict(deque)
