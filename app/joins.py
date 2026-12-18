@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import random
 
 from aiogram import Bot, F, Router
@@ -13,6 +14,7 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 from app.config import settings
 
+logger = logging.getLogger(__name__)
 router = Router()
 # key -> {"answer": expected integer, "math_passed": bool}
 _pending: dict[tuple[int, int], dict[str, int | bool]] = {}
@@ -32,13 +34,22 @@ def math_keyboard(answer: int) -> InlineKeyboardMarkup:
     return builder.as_markup()
 
 
+async def _remove_unverified_member(bot: Bot, chat_id: int, user_id: int) -> None:
+    """Kick a member who did not verify, without permanently banning future re-entry."""
+    try:
+        await bot.ban_chat_member(chat_id=chat_id, user_id=user_id)
+        await bot.unban_chat_member(chat_id=chat_id, user_id=user_id, only_if_banned=True)
+    except Exception:
+        logger.exception("Could not remove unverified user %s from chat %s", user_id, chat_id)
+
+
 @router.message(F.new_chat_members)
 async def on_new_members(message: Message, bot: Bot) -> None:
     # Remove Telegram's automatic join notification to keep the chat clean.
     try:
         await message.delete()
     except Exception:
-        pass
+        logger.debug("Could not delete join service message", exc_info=True)
 
     for member in message.new_chat_members or []:
         if member.is_bot:
@@ -70,13 +81,15 @@ async def on_new_members(message: Message, bot: Bot) -> None:
                 text=(
                     f"Welcome, {member.mention_html()}! 👋\n\n"
                     f"Step 1 of 2: Solve {a} + {b}.\n"
-                    "After the correct answer, you will be asked to accept the group rules."
+                    "After the correct answer, accept the group rules to finish verification."
                 ),
                 reply_markup=math_keyboard(a + b),
             )
             asyncio.create_task(_expire_verification(bot, key, prompt.message_id))
         except Exception:
             _pending.pop(key, None)
+            logger.exception("Could not start verification for user %s", member.id)
+            await _remove_unverified_member(bot, message.chat.id, member.id)
 
 
 @router.callback_query(F.data.startswith("verify_math:"))
@@ -140,6 +153,7 @@ async def verify_rules(callback: CallbackQuery, bot: Bot) -> None:
         await callback.message.edit_text("✅ Verification complete. Welcome to REP vs DEM!")
         await callback.answer("You're verified!")
     except Exception:
+        logger.exception("Could not release verified user %s", callback.from_user.id)
         await callback.answer(
             "Verification could not be completed. Please contact an admin.",
             show_alert=True,
@@ -151,8 +165,8 @@ async def _expire_verification(bot: Bot, key: tuple[int, int], message_id: int) 
     if key not in _pending:
         return
     _pending.pop(key, None)
+    await _remove_unverified_member(bot, key[0], key[1])
     try:
-        await bot.ban_chat_member(chat_id=key[0], user_id=key[1])
         await bot.delete_message(chat_id=key[0], message_id=message_id)
     except Exception:
         pass
@@ -163,4 +177,4 @@ async def on_member_left(message: Message) -> None:
     try:
         await message.delete()
     except Exception:
-        pass
+        logger.debug("Could not delete leave service message", exc_info=True)
