@@ -20,7 +20,7 @@ class Settings(BaseSettings):
     rep_mint: str = Field(default="Px42FCTjGgJAYhhPVMHXJRGCsSxQz1FGfta3jZapump", alias="REP_MINT")
     dem_mint: str = Field(default="3Xev8Kqzs32LjETGMXBjRQUnJgChXvA5fzbvApSzpump", alias="DEM_MINT")
 
-    database_path: str = Field(default="data/repdem.sqlite3", alias="DATABASE_PATH")
+    alchemy_rpc_url: str = Field(default="", alias="ALCHEMY_RPC_URL")\n    alchemy_poll_seconds: int = Field(default=15, ge=5, le=120, alias="ALCHEMY_POLL_SECONDS")\n\n    database_path: str = Field(default="data/repdem.sqlite3", alias="DATABASE_PATH")
     verification_timeout_seconds: int = Field(default=600, ge=60, le=3600, alias="VERIFICATION_TIMEOUT_SECONDS")
     max_messages_per_window: int = Field(default=8, ge=3, le=30, alias="MAX_MESSAGES_PER_WINDOW")
     spam_window_seconds: int = Field(default=10, ge=3, le=60, alias="SPAM_WINDOW_SECONDS")
