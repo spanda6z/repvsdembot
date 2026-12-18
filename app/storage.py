@@ -51,3 +51,50 @@ def list_filters() -> list[tuple[str, str]]:
         return connection.execute(
             "SELECT keyword, response FROM keyword_filters ORDER BY keyword"
         ).fetchall()
+
+
+def _ensure_alchemy_tables(connection: sqlite3.Connection) -> None:
+    connection.execute(
+        """CREATE TABLE IF NOT EXISTS alchemy_seen_signatures (
+            signature TEXT PRIMARY KEY,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )"""
+    )
+    connection.execute(
+        """CREATE TABLE IF NOT EXISTS alchemy_initialized_mints (
+            mint TEXT PRIMARY KEY,
+            initialized_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )"""
+    )
+
+
+def alchemy_is_initialized(mint: str) -> bool:
+    with _connect() as connection:
+        _ensure_alchemy_tables(connection)
+        return connection.execute(
+            "SELECT 1 FROM alchemy_initialized_mints WHERE mint = ?", (mint,)
+        ).fetchone() is not None
+
+
+def alchemy_mark_initialized(mint: str) -> None:
+    with _connect() as connection:
+        _ensure_alchemy_tables(connection)
+        connection.execute(
+            "INSERT OR IGNORE INTO alchemy_initialized_mints(mint) VALUES(?)", (mint,)
+        )
+
+
+def alchemy_signature_seen(signature: str) -> bool:
+    with _connect() as connection:
+        _ensure_alchemy_tables(connection)
+        return connection.execute(
+            "SELECT 1 FROM alchemy_seen_signatures WHERE signature = ?", (signature,)
+        ).fetchone() is not None
+
+
+def alchemy_mark_signature(signature: str) -> None:
+    with _connect() as connection:
+        _ensure_alchemy_tables(connection)
+        connection.execute(
+            "INSERT OR IGNORE INTO alchemy_seen_signatures(signature) VALUES(?)", (signature,)
+        )
