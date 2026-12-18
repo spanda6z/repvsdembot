@@ -13,6 +13,7 @@ from aiogram.types import (
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 from app.config import settings
+from app.storage import get_setting
 
 logger = logging.getLogger(__name__)
 router = Router()
