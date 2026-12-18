@@ -66,4 +66,4 @@ async def filter_command(message: Message) -> None:
 
 @router.message(Command('competition'))
 async def competition(message: Message) -> None:
-    if admin(message): await message.answer('🏆 Competition management is not active yet. No competition has been started or changed.')
+    await message.answer('🏆 No competition is currently active. Official competition details will be announced in the Telegram community.')
