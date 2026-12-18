@@ -2,6 +2,7 @@ import asyncio
 import re
 import time
 from collections import defaultdict, deque
+from urllib.parse import urlparse
 
 from aiogram import Bot, Router
 from aiogram.types import ChatPermissions, Message
@@ -10,14 +11,14 @@ from app.config import settings
 
 router = Router()
 _recent: dict[tuple[int, int], deque[float]] = defaultdict(deque)
-_url_pattern = re.compile(r"(https?://|www\\.)", re.IGNORECASE)
-_allowed_domains = (
+_url_pattern = re.compile(r"(?:https?://|www\\.)[^\\s<>()]+", re.IGNORECASE)
+_allowed_domains = {
     "rep-vs-dem-meme-showdown-website.vercel.app",
     "t.me",
     "x.com",
     "twitter.com",
     "solscan.io",
-)
+}
 _scam_terms = (
     "seed phrase",
     "claim your airdrop",
@@ -32,10 +33,12 @@ def is_admin(user_id: int) -> bool:
 
 
 def contains_untrusted_link(text: str) -> bool:
-    if not _url_pattern.search(text):
-        return False
-    lowered = text.casefold()
-    return not any(domain in lowered for domain in _allowed_domains)
+    for candidate in _url_pattern.findall(text):
+        parsed = urlparse(candidate if "://" in candidate else f"https://{candidate}")
+        host = (parsed.hostname or "").casefold().rstrip(".")
+        if not host or not any(host == domain or host.endswith("." + domain) for domain in _allowed_domains):
+            return True
+    return False
 
 
 @router.message()
