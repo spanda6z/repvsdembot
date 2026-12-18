@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, timezone
+from html import escape
 
 from aiogram import Bot, Router
 from aiogram.filters import Command
@@ -9,6 +10,7 @@ from app.moderation import is_admin
 from app.storage import add_filter, list_filters, remove_filter
 
 router = Router()
+_warning_counts: dict[tuple[int, int], int] = {}
 
 
 def authorized(message: Message) -> bool:
@@ -26,14 +28,27 @@ async def show_chat_id(message: Message) -> None:
 
 
 @router.message(Command("warn"))
-async def warn_member(message: Message) -> None:
+async def warn_member(message: Message, bot: Bot) -> None:
     if not authorized(message):
         return
     target = message.reply_to_message.from_user if message.reply_to_message else None
     if not target:
         await message.reply("Reply to a member's message with /warn.")
         return
-    await message.reply(f"⚠️ Warning issued to {target.mention_html()}.")
+    key = (message.chat.id, target.id)
+    _warning_counts[key] = _warning_counts.get(key, 0) + 1
+    count = _warning_counts[key]
+    if count >= 3:
+        await bot.restrict_chat_member(
+            chat_id=message.chat.id,
+            user_id=target.id,
+            permissions=ChatPermissions(can_send_messages=False),
+            until_date=datetime.now(timezone.utc) + timedelta(minutes=10),
+        )
+        _warning_counts[key] = 0
+        await message.reply(f"⛔ {target.mention_html()} received 3 warnings and was muted for 10 minutes.")
+        return
+    await message.reply(f"⚠️ Warning {count}/3 issued to {target.mention_html()}.")
 
 
 @router.message(Command("mute"))
@@ -82,6 +97,7 @@ async def unmute_member(message: Message, bot: Bot) -> None:
             can_add_web_page_previews=True,
         ),
     )
+    _warning_counts.pop((message.chat.id, target.id), None)
     await message.reply(f"🔊 {target.mention_html()} can send messages again.")
 
 
@@ -122,7 +138,7 @@ async def add_keyword_filter(message: Message) -> None:
         await message.reply("Keyword limit: 48 characters. Reply limit: 1000 characters.")
         return
     add_filter(keyword, response)
-    await message.reply(f"✅ Saved keyword filter for <code>{keyword.strip()}</code>.")
+    await message.reply(f"✅ Saved keyword filter for <code>{escape(keyword.strip())}</code>.")
 
 
 @router.message(Command("filter_remove"))
@@ -134,7 +150,7 @@ async def delete_keyword_filter(message: Message) -> None:
         await message.reply("Usage: /filter_remove keyword")
         return
     if remove_filter(keyword):
-        await message.reply(f"🗑 Removed filter for <code>{keyword}</code>.")
+        await message.reply(f"🗑 Removed filter for <code>{escape(keyword)}</code>.")
     else:
         await message.reply("No saved filter found for that keyword.")
 
@@ -147,5 +163,5 @@ async def show_keyword_filters(message: Message) -> None:
     if not filters:
         await message.reply("No custom keyword filters saved yet.")
         return
-    lines = [f"• <code>{keyword}</code> → {response[:120]}" for keyword, response in filters]
+    lines = [f"• <code>{escape(keyword)}</code> → {escape(response[:120])}" for keyword, response in filters]
     await message.reply("<b>Saved keyword filters</b>\n" + "\n".join(lines))
