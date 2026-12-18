@@ -46,6 +46,8 @@ async def _remove_unverified_member(bot: Bot, chat_id: int, user_id: int) -> Non
 
 @router.message(F.new_chat_members)
 async def on_new_members(message: Message, bot: Bot) -> None:
+    if get_setting("group_verification", "1") != "1":
+        return
     # Remove Telegram's automatic join notification to keep the chat clean.
     try:
         await message.delete()
