@@ -11,7 +11,7 @@ from app.config import settings
 
 router = Router()
 _recent: dict[tuple[int, int], deque[float]] = defaultdict(deque)
-_url_pattern = re.compile(r"(?:https?://|www\\.)[^\\s<>()]+", re.IGNORECASE)
+_url_pattern = re.compile(r"(?:https?://|www\.)[^\s<>()]+", re.IGNORECASE)
 _allowed_domains = {
     "rep-vs-dem-meme-showdown-website.vercel.app",
     "t.me",
@@ -75,7 +75,6 @@ async def moderate_messages(message: Message, bot: Bot) -> None:
         )
         asyncio.create_task(_delete_later(bot, message.chat.id, notice.message_id, 15))
     except Exception:
-        # Bot must be an administrator with delete/restrict permissions.
         return
 
 
